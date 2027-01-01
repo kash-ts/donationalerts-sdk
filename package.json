@@ -1,5 +1,5 @@
 {
-  "name": "@kash-88/alerts",
+  "name": "donationalerts-sdk",
   "version": "1.4.0",
   "description": "A library for seamless integration with the DonationAlerts API. It provides a comprehensive set of tools for authorization, user token management, retrieving account data, and handling various other API interactions.",
   "type": "module",
@@ -13,12 +13,11 @@
     "DA WebSocket"
   ],
   "publishConfig": {
-    "registry": "https://npm.pkg.github.com/",
     "access": "public"
   },
-  "homepage": "https://github.com/kash-ts/alerts-SDK#readme",
+  "homepage": "https://github.com/kash-ts/donationalerts-sdk#readme",
   "bugs": {
-    "url": "https://github.com/kash-ts/alerts-SDK/issues"
+    "url": "https://github.com/kash-ts/donationalerts-sdk/issues"
   },
   "main": "dist/src/index.js",
   "types": "dist/src/index.d.ts",
@@ -26,25 +25,24 @@
     ".": {
       "types": "./dist/src/index.d.ts",
       "import": "./dist/src/index.js"
+    },
+    "./ws": {
+      "types": "./dist/src/WebSocket/CentrifugoClient.d.ts",
+      "import": "./dist/src/WebSocket/CentrifugoClient.js"
     }
   },
   "files": [
-    "dist",
-    "src"
+    "dist"
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kash-ts/alerts-SDK.git"
+    "url": "git+https://github.com/kash-ts/donationalerts-sdk.git"
   },
   "license": "MIT",
   "author": "kash-ts",
   "scripts": {
-    "publish:github": "npm publish",
     "build": "tsc && tsc-alias",
-    "publish:npm-latest": "npm publish --@kash-88:registry=https://registry.npmjs.org/ --tag latest",
-    "vitepress:dev": "vitepress dev wiki",
-    "vitepress:build": "vitepress build wiki",
-    "vitepress:preview": "vitepress preview wiki"
+    "publish:npm-latest": "npm publish --tag latest"
   },
   "dependencies": {
     "axios": "^1.10.0",
@@ -56,7 +54,6 @@
     "@types/ws": "^8.5.10",
     "ts-node": "^10.9.2",
     "tsc-alias": "^1.8.16",
-    "typescript": "^5.9.3",
-    "vitepress": "^2.0.0-alpha.19"
+    "typescript": "^5.9.3"
   }
 }

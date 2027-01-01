@@ -9,7 +9,7 @@ import { formatAxiosError, generateSignature } from "@utils";
  * @param {string} promocode - User promocode
  *
  * @returns {Promise<number>} DonationAlerts user ID
- * @see {@link https://www.donationalerts.com/apidoc#api_v1__merchandises__update_or_create_merchandise__get_user_data_from_promocode}
+ * @see {@link https://www.donationalerts.com/apidoc#api_v1__merchandises__get-user-data}
  */
 
 export default async function getUserDataFromPromocode(

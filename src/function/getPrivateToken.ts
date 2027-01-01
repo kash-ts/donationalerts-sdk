@@ -14,6 +14,7 @@ interface ChannelToken {
  * @param {string} access_token - User OAuth token
  *
  * @returns {Promise<ChannelToken[]>} - Array of channel and token pairs.
+ * @see {@link https://www.donationalerts.com/apidoc#introduction__centrifugo__subscribing_to_channel}
  */
 
 export default async function getPrivateToken(

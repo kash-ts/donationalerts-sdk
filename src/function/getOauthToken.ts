@@ -11,7 +11,7 @@ import { formatAxiosError } from "@utils";
  * @param {string} code - User authorization code
  * 
  * @returns {Promise<OAuthToken>} OAuth user token
- * @see {@link https://github.com/kash-ts/alerts-SDK?tab=readme-ov-file#getOauthToken}
+ * @see {@link https://www.donationalerts.com/apidoc#authorization__authorization_code__getting_access_token}
  */
 
 export default async function getOauthToken(

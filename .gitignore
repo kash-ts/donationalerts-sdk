@@ -16,7 +16,6 @@ cache/
 .eslintcache
 
 .yarn-integrity
-package-lock.json
 
 .env
 dist

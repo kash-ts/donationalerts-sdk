@@ -23,6 +23,9 @@ export default function getUserChannel(
     if (id === null || id === undefined || id === "") {
         throw new Error("id must be a non-empty string or number");
     }
+    if (!(type in channelPrefixes)) {
+        throw new Error(`Invalid channel type: ${String(type)}`);
+    }
 
     return `${channelPrefixes[type]}${id}`;
 } 
