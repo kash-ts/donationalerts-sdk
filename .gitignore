@@ -9,12 +9,13 @@ lerna-debug.log*
 
 node_modules/
 jspm_packages/
+cache/
+.idea/
 
 *.tsbuildinfo
 .eslintcache
 
 .yarn-integrity
-package-lock.json
 
 .env
 dist

@@ -10,7 +10,7 @@
     "rootDir": "./",
     "baseUrl": ".",
     "paths": {
-      "@ws/*": [
+      "@websocket/*": [
         "./src/WebSocket/*"
       ],
       "@type": [
@@ -20,11 +20,8 @@
         "./src/utils.ts"
       ],
       "@function/*": [
-        "./src/Function/*"
+        "./src/function/*"
       ],
-      "@kash-88/alerts": [
-        "./src/index.ts"
-      ]
     },
     "strict": true,
     "noImplicitAny": true,

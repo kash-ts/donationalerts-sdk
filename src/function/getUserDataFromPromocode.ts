@@ -1,6 +1,5 @@
 import axios from "axios";
-import generateSignature from "@function/generateSignature.js";
-import { formatAxiosError } from "@utils";
+import { formatAxiosError, generateSignature } from "@utils";
 
 /**
  * Get user ID from an advertising promocode.
@@ -10,7 +9,7 @@ import { formatAxiosError } from "@utils";
  * @param {string} promocode - User promocode
  *
  * @returns {Promise<number>} DonationAlerts user ID
- * @see {@link https://www.donationalerts.com/apidoc#api_v1__merchandises__update_or_create_merchandise__get_user_data_from_promocode}
+ * @see {@link https://www.donationalerts.com/apidoc#api_v1__merchandises__get-user-data}
  */
 
 export default async function getUserDataFromPromocode(

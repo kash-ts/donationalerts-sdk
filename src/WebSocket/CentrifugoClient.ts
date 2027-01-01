@@ -1,45 +1,59 @@
 import getPrivateToken from "@function/getPrivateToken.js";
 import getUser from "@function/getUser.js";
 import getUserChannel from "@function/getUserChannel.js";
-import { User } from "@type";
+import { User, ChannelType } from "@type";
 import { formatAxiosError } from "@utils";
 import { WebSocket, RawData } from "ws";
 import { EventEmitter } from "events";
 import TypedEmitter from "typed-emitter";
 
-interface WSClientOptions {
+export interface CentrifugoMessage {
+    id?: number;
+    result?: Record<string, any>;
+    error?: { code: number; message: string };
+    [key: string]: any;
+}
+
+export interface WSClientOptions {
     access_token: string;
     channels?: string[];
     autoReconnect?: boolean;
+    reconnectDelay?: number;
+    maxReconnectAttempts?: number;
 }
 
-type MessageEvents = {
+export type MessageEvents = {
     open: () => void;
-    message: (data: any) => void;
+    message: (data: CentrifugoMessage) => void;
     close: (code: number, reason: Buffer) => void;
     error: (error: Error) => void;
     reconnect: () => void;
-}
+};
 
 /**
- * Class for interacting with Centrifuge donationalerts
+ * Class for interacting with Centrifugo DonationAlerts WebSocket API.
  *
  * @param {WSClientOptions} options - Connection options
  * @param {string} options.access_token - User access token
  * @param {string[]} [options.channels] - Custom channels to subscribe to (defaults to donation channel)
  * @param {boolean} [options.autoReconnect=false] - Automatically reconnect on connection close
+ * @param {number} [options.reconnectDelay=1000] - Base reconnect delay in ms (exponential backoff up to 30000 ms)
+ * @param {number} [options.maxReconnectAttempts=10] - Maximum number of reconnect attempts
  */
-
-export default class CentrifugeClient extends (EventEmitter as new () => TypedEmitter<MessageEvents>) {
+export class CentrifugoClient extends (EventEmitter as new () => TypedEmitter<MessageEvents>) {
     private WebSocket: WebSocket | null;
     private user: User | null;
     private userPromise: Promise<User> | null;
     private access_token: string;
     private channels: string[];
     private autoReconnect: boolean;
+    private reconnectDelay: number;
+    private maxReconnectAttempts: number;
+    private reconnectAttempts: number;
     private isAuthorized: boolean;
     private reconnectTimer: NodeJS.Timeout | null;
     private isReconnecting: boolean;
+    private hasConnectedOnce: boolean;
     private authMessageHandler: ((rawMessage: RawData) => void) | null;
 
     constructor(options: WSClientOptions) {
@@ -47,62 +61,72 @@ export default class CentrifugeClient extends (EventEmitter as new () => TypedEm
         this.access_token = options.access_token;
         this.channels = options.channels ?? [];
         this.autoReconnect = options.autoReconnect ?? false;
+        this.reconnectDelay = options.reconnectDelay ?? 1000;
+        this.maxReconnectAttempts = options.maxReconnectAttempts ?? 10;
+        this.reconnectAttempts = 0;
         this.isAuthorized = false;
         this.reconnectTimer = null;
         this.isReconnecting = false;
+        this.hasConnectedOnce = false;
         this.authMessageHandler = null;
 
         this.WebSocket = null;
         this.user = null;
-        this.userPromise = this.getUser(this.access_token).catch((error) => {
-            this.emit("error", error);
-            throw error;
-        });
+        this.userPromise = null;
 
         this.createNewConnection();
         this.setupEvent();
     }
 
     /**
-     * Obtain user data
-     *
-     * @param {string} access_token - User access token
-     * @returns {Promise<User>} User data
+     * Whether the client is currently authorized and subscribed to channels.
      */
+    public get authorized(): boolean {
+        return this.isAuthorized;
+    }
 
-    private async getUser(
-        access_token: string
-    ): Promise<User> {
+    /**
+     * Obtain user data lazily to avoid emitting errors before listeners are attached.
+     */
+    private async getUser(access_token: string): Promise<User> {
         try {
             this.user = await getUser(access_token);
             return this.user;
         } catch (error: any) {
             throw new Error(formatAxiosError(error));
+        } finally {
+            this.userPromise = null;
         }
     }
 
-    /**
-     * Get channels to subscribe to
-     *
-     * @returns {Promise<string[]>} Array of channel identifiers
-     */
-
-    private async getChannels(): Promise<string[]> {
-        if (!this.user?.id) this.user = await (this.userPromise ?? this.getUser(this.access_token));
-        if (!this.user?.id) throw new Error("Failed to get channels due to missing user ID");
-
-        if (this.channels.length > 0) return this.channels;
-
-        return [getUserChannel(this.user.id)];
+    private async ensureUser(): Promise<User> {
+        if (this.user) return this.user;
+        if (!this.userPromise) {
+            this.userPromise = this.getUser(this.access_token);
+        }
+        return this.userPromise;
     }
 
     /**
-     * Create a new WebSocket connection
+     * Get channels to subscribe to.
      */
+    private async getChannels(): Promise<string[]> {
+        const user = await this.ensureUser();
+        if (!user?.id) throw new Error("Failed to get channels due to missing user ID");
 
-    public createNewConnection() {
+        if (this.channels.length > 0) return this.channels;
+
+        return [getUserChannel(user.id, ChannelType.Donation)];
+    }
+
+    /**
+     * Create a new WebSocket connection.
+     */
+    public createNewConnection(): void {
         try {
-            if (this.WebSocket) return;
+            if (this.WebSocket && (this.WebSocket.readyState === WebSocket.OPEN || this.WebSocket.readyState === WebSocket.CONNECTING)) {
+                return;
+            }
             this.WebSocket = new WebSocket("wss://centrifugo.donationalerts.com/connection/websocket");
         } catch (error: any) {
             throw new Error(error?.message || error);
@@ -110,10 +134,9 @@ export default class CentrifugeClient extends (EventEmitter as new () => TypedEm
     }
 
     /**
-     * Forward events through a TypedEmitter
+     * Forward WebSocket events through TypedEmitter.
      */
-
-    private setupEvent() {
+    private setupEvent(): void {
         if (!this.WebSocket) {
             this.createNewConnection();
             if (!this.WebSocket) throw new Error("WebSocket connection failed");
@@ -121,46 +144,60 @@ export default class CentrifugeClient extends (EventEmitter as new () => TypedEm
 
         const ws = this.WebSocket;
 
-        ws.on('open', () => {
+        ws.on("open", () => {
+            const reconnected = this.hasConnectedOnce;
+            this.hasConnectedOnce = true;
+            this.isReconnecting = false;
+            this.reconnectAttempts = 0;
             this.emit("open");
-        });
-
-        ws.on('close', (code: number, reason: Buffer) => {
-            this.isAuthorized = false;
-            this.emit("close", code, reason);
-
-            if (this.autoReconnect) {
-                this.WebSocket = null;
-                if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
-                this.isReconnecting = true;
-                this.reconnectTimer = setTimeout(() => {
-                    this.isReconnecting = false;
-                    this.createNewConnection();
-                    this.setupEvent();
-                    this.emit("reconnect");
-                }, 5000);
+            if (reconnected) {
+                this.emit("reconnect");
             }
         });
 
-        ws.on('message', (rawMessage: RawData) => {
+        ws.on("close", (code: number, reason: Buffer) => {
+            this.isAuthorized = false;
+            if (this.authMessageHandler) {
+                ws.removeListener("message", this.authMessageHandler);
+                this.authMessageHandler = null;
+            }
+            this.emit("close", code, reason);
+
+            if (this.autoReconnect && this.reconnectAttempts < this.maxReconnectAttempts) {
+                this.WebSocket = null;
+                if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+                const delay = Math.min(this.reconnectDelay * Math.pow(2, this.reconnectAttempts), 30000);
+                this.reconnectAttempts++;
+                this.isReconnecting = true;
+                this.reconnectTimer = setTimeout(() => {
+                    this.reconnectTimer = null;
+                    this.createNewConnection();
+                    this.setupEvent();
+                }, delay);
+            } else if (this.autoReconnect && this.reconnectAttempts >= this.maxReconnectAttempts) {
+                this.isReconnecting = false;
+                this.emit("error", new Error(`Max reconnect attempts (${this.maxReconnectAttempts}) reached`));
+            }
+        });
+
+        ws.on("message", (rawMessage: RawData) => {
             try {
-                const message = JSON.parse(rawMessage.toString());
+                const message: CentrifugoMessage = JSON.parse(rawMessage.toString());
                 this.emit("message", message);
             } catch (error: any) {
                 this.emit("error", new Error(`Failed to parse WebSocket message: ${error?.message || error}`));
             }
         });
 
-        ws.on('error', (error: Error) => {
+        ws.on("error", (error: Error) => {
             this.emit("error", error);
         });
     }
 
     /**
-     * Authorize WebSocket and subscribe to selected channels
+     * Authorize WebSocket and subscribe to selected channels.
      */
-
-    public async authorization() {
+    public async authorization(): Promise<void> {
         if (this.isReconnecting) {
             throw new Error("Reconnection is in progress, please wait for the 'reconnect' event");
         }
@@ -172,20 +209,22 @@ export default class CentrifugeClient extends (EventEmitter as new () => TypedEm
             throw new Error("WebSocket connection is not open. Call authorization() after the 'open' event");
         }
 
-        if (!this.user) this.user = await (this.userPromise ?? this.getUser(this.access_token));
-        if (!this.user?.socket_connection_token) throw new Error("Failed to log in due to receiving socket connection token");
+        const user = await this.ensureUser();
+        if (!user?.socket_connection_token) {
+            throw new Error("Failed to log in due to missing socket connection token");
+        }
 
         if (this.authMessageHandler) {
-            this.WebSocket?.removeListener('message', this.authMessageHandler);
+            this.WebSocket.removeListener("message", this.authMessageHandler);
         }
 
         const handleAuthResponse = async (rawMessage: RawData) => {
             try {
-                const json = JSON.parse(rawMessage.toString());
+                const json: CentrifugoMessage = JSON.parse(rawMessage.toString());
 
                 if (json.id === 1) {
                     this.authMessageHandler = null;
-                    this.WebSocket?.removeListener('message', handleAuthResponse);
+                    this.WebSocket?.removeListener("message", handleAuthResponse);
 
                     if (!json.result?.client) {
                         this.emit("error", new Error("Authorization failed: missing client ID in response"));
@@ -193,22 +232,14 @@ export default class CentrifugeClient extends (EventEmitter as new () => TypedEm
                     }
 
                     const channels = await this.getChannels();
+                    const channelTokens = await getPrivateToken(channels, json.result.client, this.access_token);
 
-                    for (let i = 0; i < channels.length; i++) {
-                        const channel = channels[i];
-                        const privateToken = await getPrivateToken(
-                            channel,
-                            json.result.client,
-                            this.access_token
-                        );
-
+                    for (let i = 0; i < channelTokens.length; i++) {
+                        const { channel, token } = channelTokens[i];
                         this.sendMessage(JSON.stringify({
                             id: 2 + i,
                             method: 1,
-                            params: {
-                                channel,
-                                token: privateToken
-                            }
+                            params: { channel, token }
                         }));
                     }
 
@@ -216,28 +247,25 @@ export default class CentrifugeClient extends (EventEmitter as new () => TypedEm
                 }
             } catch (error: any) {
                 this.authMessageHandler = null;
-                this.WebSocket?.removeListener('message', handleAuthResponse);
+                this.WebSocket?.removeListener("message", handleAuthResponse);
                 this.emit("error", new Error(`Authorization failed: ${error?.message || error}`));
             }
         };
 
         this.authMessageHandler = handleAuthResponse;
-        this.WebSocket.on('message', handleAuthResponse);
+        this.WebSocket.on("message", handleAuthResponse);
 
         this.sendMessage(JSON.stringify({
             params: {
-                token: this.user.socket_connection_token
+                token: user.socket_connection_token
             },
             id: 1
         }));
     }
 
     /**
-     * Send a message through the WebSocket connection
-     *
-     * @param {string} message - JSON-encoded message to send
+     * Send a message through the WebSocket connection.
      */
-
     public sendMessage(message: string): void {
         try {
             if (!this.WebSocket) return;
@@ -249,23 +277,26 @@ export default class CentrifugeClient extends (EventEmitter as new () => TypedEm
     }
 
     /**
-     * Close the WebSocket connection and stop auto-reconnect
+     * Close the WebSocket connection and stop auto-reconnect.
      */
-
     public close(): void {
         this.autoReconnect = false;
+        this.isReconnecting = false;
         if (this.reconnectTimer) {
             clearTimeout(this.reconnectTimer);
             this.reconnectTimer = null;
         }
         if (this.WebSocket) {
+            const ws = this.WebSocket;
+            this.WebSocket = null;
             if (this.authMessageHandler) {
-                this.WebSocket.removeListener('message', this.authMessageHandler);
+                ws.removeListener("message", this.authMessageHandler);
                 this.authMessageHandler = null;
             }
-            this.WebSocket.close();
-            this.WebSocket = null;
+            ws.close();
         }
         this.isAuthorized = false;
     }
-} 
+}
+
+export default CentrifugoClient;

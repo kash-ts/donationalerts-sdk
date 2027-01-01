@@ -1,7 +1,6 @@
 import axios from "axios";
 import { MerchandiseSale } from "@type";
-import generateSignature from "@function/generateSignature.js";
-import { formatAxiosError } from "@utils";
+import { formatAxiosError, generateSignature } from "@utils";
 
 /**
  * Send a merchandise sale alert.
@@ -19,7 +18,7 @@ import { formatAxiosError } from "@utils";
  * @param {string} [message] - Message sent by the customer
  *
  * @returns {Promise<MerchandiseSale>} Created merchandise sale alert data
- * @see {@link https://www.donationalerts.com/apidoc#api_v1__merchandise_sale_notifications__send_sale_alerts}
+ * @see {@link https://www.donationalerts.com/apidoc#api_v1__merchandises__send_sale_alerts}
  */
 
 export default async function sendSaleAlert(
@@ -47,11 +46,17 @@ export default async function sendSaleAlert(
     if (!external_id || typeof external_id !== "string") {
         throw new Error("external_id must be a non-empty string");
     }
+    if (external_id.length > 32) {
+        throw new Error("external_id must be at most 32 characters");
+    }
     if (!merchant_identifier || typeof merchant_identifier !== "string") {
         throw new Error("merchant_identifier must be a non-empty string");
     }
     if (!merchandise_identifier || typeof merchandise_identifier !== "string") {
         throw new Error("merchandise_identifier must be a non-empty string");
+    }
+    if (merchandise_identifier.length > 16) {
+        throw new Error("merchandise_identifier must be at most 16 characters");
     }
     if (typeof amount !== "number" || amount <= 0) {
         throw new Error("amount must be a positive number");

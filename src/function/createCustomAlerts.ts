@@ -1,5 +1,5 @@
-import { CustomAlerts } from "@type";
 import axios from "axios";
+import { CustomAlerts } from "@type";
 import { formatAxiosError } from "@utils";
 
 /**
@@ -32,11 +32,26 @@ export default async function createCustomAlerts(
 	if (!external_id || typeof external_id !== "string") {
 		throw new Error("external_id must be a non-empty string");
 	}
+	if (external_id.length > 32) {
+		throw new Error("external_id must be at most 32 characters");
+	}
 	if (typeof header !== "string" || typeof message !== "string") {
 		throw new Error("header and message must be strings");
 	}
+	if (header.length > 255) {
+		throw new Error("header must be at most 255 characters");
+	}
+	if (message.length > 300) {
+		throw new Error("message must be at most 300 characters");
+	}
 	if (is_shown !== 0 && is_shown !== 1) {
 		throw new Error("is_shown must be 0 or 1");
+	}
+	if (image_url && image_url.length > 255) {
+		throw new Error("image_url must be at most 255 characters");
+	}
+	if (sound_url && sound_url.length > 255) {
+		throw new Error("sound_url must be at most 255 characters");
 	}
 
 	try {

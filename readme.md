@@ -1,27 +1,44 @@
 <div align="center">
-    <a href="https://www.donationalerts.com/apidoc"><img src="./readme/donationAlerts.png" alt="Donation Alerts Logo" width="400"></a>
+    <a href="https://www.donationalerts.com/apidoc"><img src="https://www.donationalerts.com/img/brand/donationalerts.svg" alt="DonationAlerts logo" width="400"></a>
 </div>
 
 <div align="center">
 
 # DonationAlerts SDK
-A library for seamless integration with the DonationAlerts API. It provides a comprehensive set of tools for authorization, user token management, retrieving account data, and handling various other API interactions.
+An unofficial library for seamless integration with the DonationAlerts API. It provides a comprehensive set of tools for authorization, user token management, retrieving account data, and handling various other API interactions.
+
+<sub>This package is not affiliated with or endorsed by DonationAlerts.</sub>
 
 
 <p></p>
 
-[![npm version](https://img.shields.io/npm/v/@kash-88/alerts.svg?style=flat-square)](https://www.npmjs.com/package/@kash-88/alerts)
-[![npm downloads](https://img.shields.io/npm/dm/@kash-88/alerts.svg?style=flat-square)](https://www.npmjs.com/package/@kash-88/alerts)
-[![install size](https://img.shields.io/badge/dynamic/json?url=https://packagephobia.com/v2/api.json?p=@kash-88/alerts&query=$.install.pretty&label=install%20size&style=flat-square)](https://www.npmjs.com/package/@kash-88/alerts)
-[![GitHub User's stars](https://img.shields.io/github/stars/kash-ts/alerts-SDK)](https://github.com/kash-ts/alerts-SDK)
+[![npm version](https://img.shields.io/npm/v/donationalerts-sdk.svg?style=flat-square)](https://www.npmjs.com/package/donationalerts-sdk)
+[![npm downloads](https://img.shields.io/npm/dm/donationalerts-sdk.svg?style=flat-square)](https://www.npmjs.com/package/donationalerts-sdk)
+[![install size](https://img.shields.io/badge/dynamic/json?url=https://packagephobia.com/v2/api.json?p=donationalerts-sdk&query=$.install.pretty&label=install%20size&style=flat-square)](https://www.npmjs.com/package/donationalerts-sdk)
+[![GitHub User's stars](https://img.shields.io/github/stars/kash-ts/donationalerts-sdk)](https://github.com/kash-ts/donationalerts-sdk)
 
 </div>
 
 ## Installation
 
 ```bash
-$ npm install @kash-88/alerts
+$ npm install donationalerts-sdk
 ```
+
+## Creating a DonationAlerts App
+Before using OAuth or the REST/WebSocket API, register an application on the DonationAlerts website:
+
+1. Open [OAuth API Applications](https://www.donationalerts.com/application/clients) and sign in to your DonationAlerts account.
+2. If you already have an application, click **Create New App** (if you have none, the form is shown directly on the page).
+3. Fill in both required fields:
+   - **App name:** — displayed to users when authorizing your application.
+   - **Redirect URL:** — allowed redirect URLs after either successful or failed authorization (you can specify multiple URLs separated by a comma). It must match the `redirect_uri` passed to `getAuthorizeLink()` and `getOauthToken()`.
+4. Click **Create**.
+5. In the applications list, copy your credentials:
+   - **App ID** → `client_id`
+   - **API Key** (click **Show** to reveal it) → `client_secret`
+   - Keep `client_secret` private and never expose it in client-side code or public repositories.
+6. *(Optional)* Access to the **Merchandise API** (`createMerchandise`, `updateMerchandise`, `updateOrCreateMerchandise`, `getUserDataFromPromocode`, `sendSaleAlert`) requires additional approval from DonationAlerts.
 
 ## Available functions (methods)
 | Function                                              | Purpose                                          |
@@ -41,12 +58,12 @@ $ npm install @kash-88/alerts
 | [updateOrCreateMerchandise](#updateOrCreateMerchandise) | Update or create a merchandise.                |
 | [getUserDataFromPromocode](#getUserDataFromPromocode) | Get user ID from an advertising promocode.       |
 | [sendSaleAlert](#sendSaleAlert)                       | Send a merchandise sale alert.                   |
-| [WebServer](#WebServer)                               | WebSocket client for Centrifugo.                 |
+| [CentrifugoClient (`donationalerts-sdk/ws`)](#CentrifugoClient) | WebSocket client for Centrifugo.          |
 
 ---
 
 ## createCustomAlerts (Async)
-**Purpose:** Отправка кастомного оповещения для пользователя
+**Purpose:** Send a custom alert to the authorized user.
 
 - **Params:**
   - `access_token: string` — User access token
@@ -54,8 +71,8 @@ $ npm install @kash-88/alerts
   - `header: string` — Alert title (up to 255 characters)
   - `message: string` — Alert message (up to 300 characters)
   - `is_shown: 0 | 1` — Whether or not notifications will be displayed
-  - `image_url?: string | null` — URL of the image that will be shown along with the notification
-  - `sound_url?: string | null` — URL of the sound that will be played along with notifications
+  - `image_url?: string | null` — URL of the image that will be shown along with the notification (up to 255 characters)
+  - `sound_url?: string | null` — URL of the sound that will be played along with notifications (up to 255 characters)
 - **Endpoint:** https://www.donationalerts.com/api/v1/custom_alert
 - **API Docs:** [Send Custom Alerts](https://www.donationalerts.com/apidoc#api_v1__custom_alerts__send_custom_alerts)
 
@@ -66,7 +83,7 @@ $ npm install @kash-88/alerts
  * - You can generate external_id using the getExternal() function.
  */
 
-import { createCustomAlerts, getExternal } from "@kash-88/alerts";
+import { createCustomAlerts, getExternal } from "donationalerts-sdk";
 
 const access_token = "ACCESS_TOKEN";
 const external_id = getExternal();
@@ -78,8 +95,8 @@ const sound_url = null;
 
 (async () => {
     try {
-        const token = await createCustomAlerts(access_token, external_id, header, message, is_shown, image_url, sound_url);
-        console.log("Result:", token);
+        const alert = await createCustomAlerts(access_token, external_id, header, message, is_shown, image_url, sound_url);
+        console.log("Result:", alert);
     } catch (error) {
         console.error("Error:", error.message);
     }
@@ -107,7 +124,7 @@ const sound_url = null;
  * - You can find the list of scopes at https://www.donationalerts.com/apidoc#authorization__scopes.
  */
 
-import { getAuthorizeLink, OAuthScope } from "@kash-88/alerts";
+import { getAuthorizeLink, OAuthScope } from "donationalerts-sdk";
 
 const client_id = "CLIENT_ID";
 const redirect_uri = "https://example.com/callback";
@@ -135,11 +152,11 @@ console.log("Authorize link:", link);
 ```js
 /**
  * Notes:
- * - You can get CLIENT_ID and CLIENT_TOKEN at https://www.donationalerts.com/application/clients.
+ * - You can get CLIENT_ID and CLIENT_SECRET at https://www.donationalerts.com/application/clients.
  * - USER_CODE is the authorization code returned after the user authorizes your app via the link from getAuthorizeLink() with type="code".
  */
 
-import { getOauthToken } from "@kash-88/alerts";
+import { getOauthToken } from "donationalerts-sdk";
 
 const client_id = "CLIENT_ID";
 const client_secret = "CLIENT_SECRET";
@@ -159,35 +176,36 @@ const code = "USER_CODE";
 ---
 
 ## getPrivateToken (Async)
-**Purpose:** Get a Private token for subscribing to a DonationAlerts channel via Centrifuge.
+**Purpose:** Get private tokens for subscribing to DonationAlerts channels via Centrifugo.
 
 - **Params:**
-  - `channel: string` — User channel
-  - `uuidv4_client_id: string` — UUID v4 client ID
+  - `channels: string[]` — Array of channel names to subscribe to
+  - `client: string` — Centrifugo UUIDv4 client ID
   - `access_token: string` — User access token
+- **Returns:** `Promise<{ channel: string; token: string }[]>` — Array of channel and token pairs
 - **Endpoint:** https://www.donationalerts.com/api/v1/centrifuge/subscribe
-- **API Docs:** —
+- **API Docs:** [Subscribing to Channel](https://www.donationalerts.com/apidoc#introduction__centrifugo__subscribing_to_channel)
 
 **Example:**
 ```js
 /**
  * Notes:
  * - This function is intended to be used together with WebSocket.
- * - You can get USER_CHANNEL using getUserChannel().
+ * - You can get channel names using getUserChannel().
  * - You receive client ID when you establish the WebSocket connection.
  * - You can obtain the user access_token using getOauthToken().
  */
 
-import { getPrivateToken } from "@kash-88/alerts";
+import { getPrivateToken, getUserChannel, ChannelType } from "donationalerts-sdk";
 
-const channel = "USER_CHANNEL";
+const channels = [getUserChannel("USER_ID", ChannelType.Donation)];
 const client = "UUIDv4_CLIENT_ID";
 const access_token = "ACCESS_TOKEN";
 
 (async () => {
     try {
-        const token = await getPrivateToken(channel, client, access_token);
-        console.log("Private token:", token);
+        const tokens = await getPrivateToken(channels, client, access_token);
+        console.log("Private tokens:", tokens);
     } catch (error) {
         console.error("Error getting private token:", error.message);
     }
@@ -211,7 +229,7 @@ const access_token = "ACCESS_TOKEN";
  * - You can obtain ACCESS_TOKEN by calling getOauthToken() after the user authorizes your app.
  */
 
-import { getUser } from "@kash-88/alerts";
+import { getUser } from "donationalerts-sdk";
 
 const access_token = "ACCESS_TOKEN";
 
@@ -228,12 +246,13 @@ const access_token = "ACCESS_TOKEN";
 ---
 
 ## getUserChannel (Sync)
-**Purpose:** Get user channel by user id for WebSocket.
+**Purpose:** Get a Centrifugo channel name by user ID and channel type.
 
 - **Params:**
-  - `user_id: string | number` — User ID
+  - `id: string | number` — User ID
+  - `type: ChannelType` — Channel type (`ChannelType.Donation`, `ChannelType.Goal`, `ChannelType.Poll`)
 - **Endpoint:** —
-- **API Docs:** —
+- **API Docs:** [Centrifugo Channels](https://www.donationalerts.com/apidoc#api_v1__centrifugo_channels)
 
 **Example:**
 ```js
@@ -243,11 +262,11 @@ const access_token = "ACCESS_TOKEN";
  * - You can get USER_ID using getUser().
  */
 
-import { getUserChannel } from "@kash-88/alerts";
+import { getUserChannel, ChannelType } from "donationalerts-sdk";
 
 const user_id = "USER_ID";
 
-const channel = getUserChannel(user_id);
+const channel = getUserChannel(user_id, ChannelType.Donation);
 console.log("User channel:", channel);
 ```
 
@@ -258,7 +277,7 @@ console.log("User channel:", channel);
 
 - **Params:**
   - `client_id: string` — Your client (application) ID
-  - `client_token: string` — Your client (application) token
+  - `client_secret: string` — Your client (application) secret
   - `refresh_token: string` — User refresh token
   - `scopes: OAuthScope[]` — Array of access scopes
 - **Endpoint:** https://www.donationalerts.com/oauth/token
@@ -268,20 +287,20 @@ console.log("User channel:", channel);
 ```js
 /**
  * Notes:
- * - You can get CLIENT_ID and CLIENT_TOKEN at https://www.donationalerts.com/application/clients.
+ * - You can get CLIENT_ID and CLIENT_SECRET at https://www.donationalerts.com/application/clients.
  * - You can obtain REFRESH_TOKEN from the response of getOauthToken().
  */
 
-import { updateOauthToken, OAuthScope } from "@kash-88/alerts";
+import { updateOauthToken, OAuthScope } from "donationalerts-sdk";
 
 const client_id = "CLIENT_ID";
-const client_token = "CLIENT_TOKEN";
+const client_secret = "CLIENT_SECRET";
 const refresh_token = "REFRESH_TOKEN";
 const scopes = [OAuthScope.UserShow, OAuthScope.DonationSubscribe];
 
 (async () => {
     try {
-        const token = await updateOauthToken(client_id, client_token, refresh_token, scopes);
+        const token = await updateOauthToken(client_id, client_secret, refresh_token, scopes);
         console.log("Oauth token:", token);
     } catch (error) {
         console.error("Error:", error.message);
@@ -302,7 +321,7 @@ const scopes = [OAuthScope.UserShow, OAuthScope.DonationSubscribe];
 
 **Example:**
 ```js
-import { getDonationsAlerts } from "@kash-88/alerts";
+import { getDonationsAlerts } from "donationalerts-sdk";
 
 const access_token = "ACCESS_TOKEN";
 
@@ -326,7 +345,7 @@ const access_token = "ACCESS_TOKEN";
 
 **Example:**
 ```js
-import { getExternal } from "@kash-88/alerts";
+import { getExternal } from "donationalerts-sdk";
 
 const external_id = getExternal();
 console.log("External ID:", external_id);
@@ -345,7 +364,7 @@ console.log("External ID:", external_id);
 
 **Example:**
 ```js
-import { generateSignature } from "@kash-88/alerts";
+import { generateSignature } from "donationalerts-sdk";
 
 const params = { foo: "xyz", bar: "abc" };
 const client_secret = "CLIENT_SECRET";
@@ -363,21 +382,21 @@ console.log("Signature:", signature);
   - `client_secret: string` — API client secret key for signature
   - `merchant_identifier: string` — Merchant's ID on DonationAlerts
   - `merchandise_identifier: string` — Up to 16 characters long unique merchandise ID
-  - `title: Record<string, string>` — Object with merchandise titles in different locales (en_US required)
+  - `title: Record<string, string>` — Object with merchandise titles in different locales (`en_US` required, up to 1024 characters each)
   - `currency: string` — Currency code (EUR, USD, RUB, BRL, TRY)
   - `price_user: number` — Revenue added to streamer for each sale
   - `price_service: number` — Revenue added to DonationAlerts for each sale
-  - `is_active?: number` — 0 or 1 (default: 0)
-  - `is_percentage?: number` — 0 or 1 (default: 0)
-  - `url?: string` — URL to merchandise's web page
-  - `img_url?: string` — URL to merchandise's image
+  - `is_active?: 0 | 1` — 0 or 1 (default: 0)
+  - `is_percentage?: 0 | 1` — 0 or 1 (default: 0)
+  - `url?: string` — URL to merchandise's web page (up to 128 characters)
+  - `img_url?: string` — URL to merchandise's image (up to 128 characters)
   - `end_at_ts?: number` — Unix timestamp when merchandise becomes inactive
 - **Endpoint:** https://www.donationalerts.com/api/v1/merchandise
-- **API Docs:** [Create Merchandise](https://www.donationalerts.com/apidoc#api_v1__merchandises__create_merchandise)
+- **API Docs:** [Create Merchandise](https://www.donationalerts.com/apidoc#api_v1__merchandises__create)
 
 **Example:**
 ```js
-import { createMerchandise } from "@kash-88/alerts";
+import { createMerchandise } from "donationalerts-sdk";
 
 const access_token = "ACCESS_TOKEN";
 const client_secret = "CLIENT_SECRET";
@@ -414,21 +433,23 @@ const client_secret = "CLIENT_SECRET";
   - `access_token: string` — User access token
   - `client_secret: string` — API client secret key for signature
   - `merchandise_id: number` — Unique merchandise ID on DonationAlerts
-  - `title: Record<string, string>` — Object with merchandise titles in different locales (en_US required)
+  - `merchant_identifier: string` — Merchant's ID on DonationAlerts
+  - `merchandise_identifier: string` — Up to 16 characters long unique merchandise ID
+  - `title: Record<string, string>` — Object with merchandise titles in different locales (`en_US` required, up to 1024 characters each)
   - `currency: string` — Currency code (EUR, USD, RUB, BRL, TRY)
   - `price_user: number` — Revenue added to streamer for each sale
   - `price_service: number` — Revenue added to DonationAlerts for each sale
-  - `is_active?: number` — 0 or 1 (default: 0)
-  - `is_percentage?: number` — 0 or 1 (default: 0)
-  - `url?: string` — URL to merchandise's web page
-  - `img_url?: string` — URL to merchandise's image
+  - `is_active?: 0 | 1` — 0 or 1 (default: 0)
+  - `is_percentage?: 0 | 1` — 0 or 1 (default: 0)
+  - `url?: string` — URL to merchandise's web page (up to 128 characters)
+  - `img_url?: string` — URL to merchandise's image (up to 128 characters)
   - `end_at_ts?: number` — Unix timestamp when merchandise becomes inactive
 - **Endpoint:** https://www.donationalerts.com/api/v1/merchandise/{id}
-- **API Docs:** [Update Merchandise](https://www.donationalerts.com/apidoc#api_v1__merchandises__update_merchandise)
+- **API Docs:** [Update Merchandise](https://www.donationalerts.com/apidoc#api_v1__merchandises__update)
 
 **Example:**
 ```js
-import { updateMerchandise } from "@kash-88/alerts";
+import { updateMerchandise } from "donationalerts-sdk";
 
 const access_token = "ACCESS_TOKEN";
 const client_secret = "CLIENT_SECRET";
@@ -439,6 +460,8 @@ const client_secret = "CLIENT_SECRET";
             access_token,
             client_secret,
             3,
+            "MERCHANT_ID",
+            "MERCH_ID",
             { en_US: "Updated Product", ru_RU: "Обновлённый товар" },
             "USD",
             35,
@@ -462,21 +485,21 @@ const client_secret = "CLIENT_SECRET";
   - `client_secret: string` — API client secret key for signature
   - `merchant_identifier: string` — Merchant's ID on DonationAlerts
   - `merchandise_identifier: string` — Up to 16 characters long unique merchandise ID
-  - `title: Record<string, string>` — Object with merchandise titles in different locales (en_US required)
+  - `title: Record<string, string>` — Object with merchandise titles in different locales (`en_US` required, up to 1024 characters each)
   - `currency: string` — Currency code (EUR, USD, RUB, BRL, TRY)
   - `price_user: number` — Revenue added to streamer for each sale
   - `price_service: number` — Revenue added to DonationAlerts for each sale
-  - `is_active?: number` — 0 or 1 (default: 0)
-  - `is_percentage?: number` — 0 or 1 (default: 0)
-  - `url?: string` — URL to merchandise's web page
-  - `img_url?: string` — URL to merchandise's image
+  - `is_active?: 0 | 1` — 0 or 1 (default: 0)
+  - `is_percentage?: 0 | 1` — 0 or 1 (default: 0)
+  - `url?: string` — URL to merchandise's web page (up to 128 characters)
+  - `img_url?: string` — URL to merchandise's image (up to 128 characters)
   - `end_at_ts?: number` — Unix timestamp when merchandise becomes inactive
 - **Endpoint:** https://www.donationalerts.com/api/v1/merchandise/{merchant}/{merch_id}
-- **API Docs:** [Update or Create Merchandise](https://www.donationalerts.com/apidoc#api_v1__merchandises__update_or_create_merchandise)
+- **API Docs:** [Update or Create Merchandise](https://www.donationalerts.com/apidoc#api_v1__merchandises__update_or_create)
 
 **Example:**
 ```js
-import { updateOrCreateMerchandise } from "@kash-88/alerts";
+import { updateOrCreateMerchandise } from "donationalerts-sdk";
 
 const access_token = "ACCESS_TOKEN";
 const client_secret = "CLIENT_SECRET";
@@ -511,11 +534,11 @@ const client_secret = "CLIENT_SECRET";
   - `client_secret: string` — API client secret key for signature
   - `promocode: string` — User promocode
 - **Endpoint:** https://www.donationalerts.com/api/v1/merchandise/user
-- **API Docs:** [Get User Data from Promocode](https://www.donationalerts.com/apidoc#api_v1__merchandises__update_or_create_merchandise__get_user_data_from_promocode)
+- **API Docs:** [Get User Data from Promocode](https://www.donationalerts.com/apidoc#api_v1__merchandises__get-user-data)
 
 **Example:**
 ```js
-import { getUserDataFromPromocode } from "@kash-88/alerts";
+import { getUserDataFromPromocode } from "donationalerts-sdk";
 
 const access_token = "ACCESS_TOKEN";
 const client_secret = "CLIENT_SECRET";
@@ -548,11 +571,11 @@ const client_secret = "CLIENT_SECRET";
   - `username?: string` — Name of the customer
   - `message?: string` — Message sent by the customer
 - **Endpoint:** https://www.donationalerts.com/api/v1/merchandise_sale
-- **API Docs:** [Send Sale Alerts](https://www.donationalerts.com/apidoc#api_v1__merchandise_sale_notifications__send_sale_alerts)
+- **API Docs:** [Send Sale Alerts](https://www.donationalerts.com/apidoc#api_v1__merchandises__send_sale_alerts)
 
 **Example:**
 ```js
-import { sendSaleAlert, getExternal } from "@kash-88/alerts";
+import { sendSaleAlert, getExternal } from "donationalerts-sdk";
 
 const access_token = "ACCESS_TOKEN";
 const client_secret = "CLIENT_SECRET";
@@ -581,33 +604,40 @@ const client_secret = "CLIENT_SECRET";
 
 ---
 
-## WebServer (CentrifugeClient)
-**Purpose:** WebSocket client for real-time donation alerts via Centrifugo.
+## CentrifugoClient
+**Purpose:** WebSocket client for real-time donation alerts via Centrifugo. Imported from the `donationalerts-sdk/ws` subpath (both default and named exports are available).
 
 - **Constructor params:**
   - `access_token: string` — User access token
   - `channels?: string[]` — Custom channels to subscribe to (defaults to donation channel)
-  - `autoReconnect?: boolean` — Automatically reconnect on connection close (default: false)
+  - `autoReconnect?: boolean` — Automatically reconnect on connection close (default: `false`)
+  - `reconnectDelay?: number` — Base reconnect delay in ms with exponential backoff up to `30000` ms (default: `1000`)
+  - `maxReconnectAttempts?: number` — Maximum number of reconnect attempts (default: `10`)
+- **Properties:**
+  - `authorized: boolean` — Whether the client is currently authorized and subscribed to channels
 - **Events:**
   - `open` — Connection opened
-  - `message` — Message received from server
-  - `close` — Connection closed (code, reason)
+  - `message` — Message received from server (`CentrifugoMessage`)
+  - `close` — Connection closed (`code`, `reason`)
   - `error` — Error occurred
-  - `reconnect` — Reconnecting after disconnection
+  - `reconnect` — Emitted after reconnecting and opening a new connection
 - **Methods:**
-  - `authorization()` — Authorize and subscribe to channels (call after `open` event)
+  - `authorization()` — Authorize and subscribe to channels (call inside the `open` event handler; `open` also fires after reconnects)
   - `createNewConnection()` — Create a new WebSocket connection
   - `sendMessage(message: string)` — Send a message through the WebSocket
+  - `close()` — Close the WebSocket connection and stop auto-reconnect
 - **Endpoint:** wss://centrifugo.donationalerts.com/connection/websocket
 - **API Docs:** [Centrifugo](https://www.donationalerts.com/apidoc#centrifugo)
 
 **Example:**
 ```js
-import { WebServer, OAuthScope, getUserChannel } from "@kash-88/alerts";
+import { CentrifugoClient } from "donationalerts-sdk/ws";
 
-const ws = new WebServer({
+const ws = new CentrifugoClient({
     access_token: "ACCESS_TOKEN",
-    autoReconnect: true
+    autoReconnect: true,
+    reconnectDelay: 1000,
+    maxReconnectAttempts: 10
 });
 
 ws.on("open", async () => {
@@ -628,6 +658,14 @@ ws.on("error", (error) => {
 });
 
 ws.on("reconnect", () => {
-    console.log("Reconnecting...");
+    console.log("Reconnected!");
 });
 ```
+
+## Exported Types
+The main entry point (`donationalerts-sdk`) also exports TypeScript enums and interfaces:
+- Enums: `ChannelType`, `OAuthScope`
+- Interfaces: `CustomAlerts`, `DonationsAlerts`, `Merchandise`, `MerchandiseSale`, `OAuthToken`, `User`
+
+The WebSocket subpath (`donationalerts-sdk/ws`) also exports:
+- Types: `WSClientOptions`, `MessageEvents`, `CentrifugoMessage`

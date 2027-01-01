@@ -1,38 +1,54 @@
+import createCustomAlerts from "@function/createCustomAlerts.js";
+import createMerchandise from "@function/createMerchandise.js";
 import getAuthorizeLink from "@function/getAuthorizeLink.js";
-import getOauthToken from "@function/getOauthToken.js";
-import getUser from "@function/getUser.js";
-import updateOauthToken from "@function/updateOauthToken.js";
-import getUserChannel from "@function/getUserChannel.js";
-import getPrivateToken from "@function/getPrivateToken.js";
 import getDonationsAlerts from "@function/getDonationsAlerts.js";
 import getExternal from "@function/getExternal.js";
-import createCustomAlerts from "@function/createCustomAlerts.js";
-import generateSignature from "@function/generateSignature.js";
-import createMerchandise from "@function/createMerchandise.js";
-import updateMerchandise from "@function/updateMerchandise.js";
-import updateOrCreateMerchandise from "@function/updateOrCreateMerchandise.js";
+import getOauthToken from "@function/getOauthToken.js";
+import getPrivateToken from "@function/getPrivateToken.js";
+import getUser from "@function/getUser.js";
+import getUserChannel from "@function/getUserChannel.js";
 import getUserDataFromPromocode from "@function/getUserDataFromPromocode.js";
 import sendSaleAlert from "@function/sendSaleAlert.js";
+import updateMerchandise from "@function/updateMerchandise.js";
+import updateOauthToken from "@function/updateOauthToken.js";
+import updateOrCreateMerchandise from "@function/updateOrCreateMerchandise.js";
 
-import WebServer from "@ws/CentrifugeClient.js";
-import { OAuthScope } from "@type";
+import { generateSignature } from "@utils";
+import { ChannelType, OAuthScope } from "@type";
+import type {
+    CustomAlerts,
+    DonationsAlerts,
+    Merchandise,
+    MerchandiseSale,
+    OAuthToken,
+    User
+} from "@type";
 
 export {
-    getAuthorizeLink,
-    getOauthToken,
-    getUser,
-    updateOauthToken,
-    getUserChannel,
-    getExternal,
-    getPrivateToken,
-    getDonationsAlerts,
     createCustomAlerts,
-    generateSignature,
     createMerchandise,
-    updateMerchandise,
-    updateOrCreateMerchandise,
+    generateSignature,
+    getAuthorizeLink,
+    getDonationsAlerts,
+    getExternal,
+    getOauthToken,
+    getPrivateToken,
+    getUser,
+    getUserChannel,
     getUserDataFromPromocode,
     sendSaleAlert,
-    WebServer,
+    updateMerchandise,
+    updateOauthToken,
+    updateOrCreateMerchandise,
+    ChannelType,
     OAuthScope
-}; 
+};
+
+export type {
+    CustomAlerts,
+    DonationsAlerts,
+    Merchandise,
+    MerchandiseSale,
+    OAuthToken,
+    User
+};
